@@ -9,6 +9,8 @@ const init = async () => {
   // load credentials from local
   store.rcToken = (await localforage.getItem("rcToken")) ?? "";
   store.refreshToken = (await localforage.getItem("refreshToken")) ?? "";
+  store.authFlow =
+    (await localforage.getItem<typeof store.authFlow>("authFlow")) ?? "jwt";
   store.server =
     (await localforage.getItem("server")) ?? "https://platform.ringcentral.com";
   store.clientId =
@@ -21,6 +23,7 @@ const init = async () => {
   const { start } = autoRun(() => {
     localforage.setItem("rcToken", store.rcToken);
     localforage.setItem("refreshToken", store.refreshToken);
+    localforage.setItem("authFlow", store.authFlow);
     localforage.setItem("server", store.server);
     localforage.setItem("clientId", store.clientId);
     localforage.setItem("deviceSerial", store.deviceSerial);
@@ -34,7 +37,7 @@ const init = async () => {
       const rc = new RingCentral({
         server: store.server,
         clientId: store.clientId,
-        clientSecret: store.clientSecret,
+        clientSecret: store.tokenClientSecret,
       });
       rc.token = {
         access_token: store.rcToken,
