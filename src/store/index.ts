@@ -12,6 +12,7 @@ import afterLogin from "./after-login";
 export class Store {
   public rcToken = "";
   public refreshToken = "";
+  public authFlow: "pkce" | "jwt" = "jwt";
   public server = "https://platform.ringcentral.com";
   public clientId = "";
   public deviceSerial = "";
@@ -27,11 +28,15 @@ export class Store {
 
   public webPhone: WebPhone;
 
+  public get tokenClientSecret() {
+    return this.authFlow === "pkce" ? undefined : this.clientSecret;
+  }
+
   public async logout() {
     const rc = new RingCentral({
       server: this.server,
       clientId: this.clientId,
-      clientSecret: this.clientSecret,
+      clientSecret: this.tokenClientSecret,
     });
     rc.token = { access_token: this.rcToken, refresh_token: this.refreshToken };
     await rc.revoke();
@@ -62,6 +67,7 @@ export class Store {
         { jwt: this.jwtToken },
         this.deviceSerial === "" ? {} : { endpoint_id: this.deviceSerial },
       );
+      this.authFlow = "jwt";
       this.rcToken = token.access_token!;
       this.refreshToken = token.refresh_token!;
       afterLogin();
@@ -108,6 +114,7 @@ export class Store {
           },
           this.deviceSerial === "" ? {} : { endpoint_id: this.deviceSerial },
         );
+        this.authFlow = "pkce";
         this.rcToken = token.access_token!;
         this.refreshToken = token.refresh_token!;
         afterLogin();
